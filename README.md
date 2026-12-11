@@ -96,7 +96,80 @@ Its main goal is to make remote collaboration easier, smarter, and more organize
 - Git and GitHub
 - VS Code / Antigravity
 
-##
+## 📁 Project Architecture (Day 1 Foundation)
+
+```text
+AI-Remote-Work-Companion/
+├── frontend/                   # Next.js (App Router, TypeScript, Tailwind CSS, shadcn/ui style)
+│   ├── src/
+│   │   ├── app/                # Landing page, Auth UI, and 12 Dashboard module routes
+│   │   ├── components/         # Reusable UI primitives, layout shell, shared components
+│   │   ├── lib/                # Typed FastAPI client, navigation config, utilities
+│   │   └── types/              # Shared TypeScript API contracts
+│   └── .env.example
+├── backend/                    # Python FastAPI modular REST API
+│   ├── alembic/                # PostgreSQL database migrations
+│   ├── app/
+│   │   ├── ai/                 # Planned AI module registry
+│   │   ├── api/                # Versioned REST routers (/api/v1/health, /api/v1/dashboard/overview)
+│   │   ├── core/               # Settings, logging, centralized exception handlers
+│   │   ├── database/           # SQLAlchemy base & PostgreSQL session setup
+│   │   ├── models/             # ORM models (User foundation)
+│   │   ├── schemas/            # Pydantic request/response schemas
+│   │   ├── services/           # Business service layer
+│   │   └── utils/              # Shared helpers
+│   ├── tests/                  # Pytest test suite
+│   └── .env.example
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+## 🚀 Local Setup & Running the Project
+
+### 1. Backend (FastAPI)
+
+```bash
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+
+- API docs: `http://localhost:8000/docs`
+- Health endpoint: `http://localhost:8000/api/v1/health`
+- Run backend tests: `pytest -v`
+
+### 2. Frontend (Next.js)
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+- App URL: `http://localhost:3000`
+- Dashboard URL: `http://localhost:3000/dashboard`
+
+## 🗄️ Database Configuration (PostgreSQL via Supabase)
+
+1. Create a project in [Supabase](https://supabase.com/).
+2. Copy your PostgreSQL connection string from **Project Settings → Database → Connection string** (URI format).
+3. Paste it into `backend/.env` as `DATABASE_URL`:
+   ```env
+   DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+   ```
+4. Apply the initial Alembic migration from `backend/`:
+   ```bash
+   alembic upgrade head
+   ```
 
 ## 🔒 Security
 

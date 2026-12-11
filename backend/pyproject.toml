@@ -1,0 +1,9 @@
+[project]
+name = "ai-remote-work-companion-backend"
+version = "0.1.0"
+description = "FastAPI backend foundation for AI Remote Work Companion"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
