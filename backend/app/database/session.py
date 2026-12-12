@@ -2,6 +2,7 @@
 
 from collections.abc import Generator
 
+from fastapi import HTTPException, status
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -54,8 +55,9 @@ def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency yielding a PostgreSQL database session."""
     factory = get_session_factory()
     if factory is None:
-        raise RuntimeError(
-            "DATABASE_URL is not configured. Set it in backend/.env to connect to PostgreSQL."
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="DATABASE_URL is not configured. Set it in backend/.env to connect to PostgreSQL.",
         )
 
     db = factory()

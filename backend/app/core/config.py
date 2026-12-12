@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
+    supabase_jwt_secret: str = ""
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -48,6 +49,14 @@ class Settings(BaseSettings):
     def is_database_configured(self) -> bool:
         """Return True when a PostgreSQL connection URL has been provided."""
         return bool(self.database_url and self.database_url.strip())
+
+    @property
+    def is_supabase_auth_configured(self) -> bool:
+        """Return True when Supabase Auth verification settings are available."""
+        return bool(
+            (self.supabase_url and self.supabase_url.strip())
+            or (self.supabase_jwt_secret and self.supabase_jwt_secret.strip())
+        )
 
     @property
     def sqlalchemy_database_url(self) -> str:
