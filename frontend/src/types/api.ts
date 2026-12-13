@@ -57,3 +57,70 @@ export interface DashboardOverviewResponse {
   database_status: DatabaseStatus;
   generated_at: string;
 }
+
+export interface AuthUserResponse {
+  id: string;
+  email: string;
+  role: string;
+  full_name: string;
+}
+
+export interface CommunicationPreferences {
+  preferred_channel: "email" | "chat" | "video";
+  email_updates: boolean;
+  meeting_reminders: boolean;
+  weekly_digest: boolean;
+  working_hours: string;
+}
+
+export interface Profile {
+  id: string;
+  email: string;
+  full_name: string;
+  avatar_url: string | null;
+  country: string | null;
+  preferred_language: string;
+  timezone: string;
+  professional_role: string | null;
+  industry: string | null;
+  communication_preferences: CommunicationPreferences;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserSettings {
+  id: string;
+  user_id: string;
+  theme: string;
+  email_notifications: boolean;
+  meeting_reminders: boolean;
+  scope_alerts: boolean;
+  default_ai_language: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProfileWithSettingsResponse {
+  profile: Profile;
+  settings: UserSettings;
+}
+
+export interface ProfileUpdatePayload {
+  full_name: string;
+  avatar_url: string | null;
+  country: string | null;
+  preferred_language: string;
+  timezone: string;
+  professional_role: string | null;
+  industry: string | null;
+  communication_preferences: CommunicationPreferences;
+}
+
+export interface UserSettingsUpdatePayload {
+  theme?: "light" | "dark" | "system";
+  email_notifications?: boolean;
+  meeting_reminders?: boolean;
+  scope_alerts?: boolean;
+  default_ai_language?: string;
+}

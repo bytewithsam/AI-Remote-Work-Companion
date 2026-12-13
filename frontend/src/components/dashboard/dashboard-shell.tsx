@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
+  Loader2,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 
+import { useAuth } from "@/components/providers/auth-provider";
 import { BackendStatusPill } from "@/components/shared/backend-status-pill";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Badge } from "@/components/ui/badge";
@@ -23,10 +25,32 @@ interface DashboardShellProps {
   children: React.ReactNode;
 }
 
+function getInitials(name: string, email: string): string {
+  const source = name.trim() || email.trim();
+  if (!source) {
+    return "U";
+  }
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function DashboardShell({ children }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  // Defense-in-depth client guard complementing middleware route protection
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace(`/login?redirectTo=${encodeURIComponent(pathname)}`);
+    }
+  }, [authLoading, user, pathname, router]);
 
   const activeItem =
     DASHBOARD_NAV_ITEMS.find((item) =>
@@ -34,6 +58,35 @@ export function DashboardShell({ children }: DashboardShellProps) {
         ? pathname === "/dashboard"
         : pathname.startsWith(item.href)
     ) ?? DASHBOARD_NAV_ITEMS[0];
+
+  const displayName =
+    String(user?.user_metadata?.full_name ?? "").trim() ||
+    user?.email ||
+    "Workspace User";
+  const initials = getInitials(
+    String(user?.user_metadata?.full_name ?? ""),
+    user?.email ?? ""
+  );
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  if (authLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+          <span>Verifying your session...</span>
+        </div>
+      </div>
+    );
+  }
 
   const renderNavLinks = (isCollapsed: boolean, onNavigate?: () => void) => (
     <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Dashboard Navigation">
@@ -133,17 +186,23 @@ export function DashboardShell({ children }: DashboardShellProps) {
         {renderNavLinks(collapsed)}
 
         <div className="border-t border-slate-200/80 p-3">
-          <Link
-            href="/login"
-            title={collapsed ? "Account / Sign in" : undefined}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            disabled={signingOut}
+            title={collapsed ? "Sign out" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900",
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50",
               collapsed && "justify-center px-2"
             )}
           >
-            <LogOut className="h-4 w-4 shrink-0 text-slate-400" />
-            {!collapsed && <span>Authentication</span>}
-          </Link>
+            {signingOut ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <LogOut className="h-4 w-4 shrink-0 text-slate-400" />
+            )}
+            {!collapsed && <span>{signingOut ? "Signing out..." : "Sign out"}</span>}
+          </button>
         </div>
       </aside>
 
@@ -169,14 +228,18 @@ export function DashboardShell({ children }: DashboardShellProps) {
             </div>
             {renderNavLinks(false, () => setMobileOpen(false))}
             <div className="border-t border-slate-200 p-3">
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  void handleLogout();
+                }}
+                disabled={signingOut}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700"
               >
                 <LogOut className="h-4 w-4 text-slate-400" />
-                <span>Authentication</span>
-              </Link>
+                <span>Sign out</span>
+              </button>
             </div>
           </aside>
         </div>
@@ -215,12 +278,15 @@ export function DashboardShell({ children }: DashboardShellProps) {
             </Button>
             <Link
               href="/dashboard/settings"
+              title={user.email ?? "Profile & Settings"}
               className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1.5 pr-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-semibold text-white">
-                AR
+                {initials}
               </span>
-              <span className="hidden sm:inline">Workspace Owner</span>
+              <span className="hidden max-w-[140px] truncate sm:inline">
+                {displayName}
+              </span>
             </Link>
           </div>
         </header>

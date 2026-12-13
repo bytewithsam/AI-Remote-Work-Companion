@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -19,6 +19,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { useAuth } from "@/components/providers/auth-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -73,9 +74,9 @@ const FALLBACK_AI_MODULES: AIModuleStatus[] = [
 
 const QUICK_ACTIONS = [
   {
-    title: "Add Client",
-    description: "Create a client profile and timezone record",
-    href: "/dashboard/clients",
+    title: "Manage Profile",
+    description: "Complete your role, timezone & communication settings",
+    href: "/dashboard/settings",
     icon: Users,
   },
   {
@@ -99,15 +100,20 @@ const QUICK_ACTIONS = [
 ];
 
 export default function DashboardOverviewPage() {
+  const { session, user } = useAuth();
   const [overview, setOverview] = useState<DashboardOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const loadOverview = async () => {
+  const loadOverview = useCallback(async () => {
+    if (!session?.access_token) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setApiError(null);
     try {
-      const data = await fetchDashboardOverview();
+      const data = await fetchDashboardOverview(session.access_token);
       setOverview(data);
     } catch (err) {
       setApiError(
@@ -118,11 +124,11 @@ export default function DashboardOverviewPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [session?.access_token]);
 
   useEffect(() => {
     void loadOverview();
-  }, []);
+  }, [loadOverview]);
 
   const metrics = overview?.metrics ?? {
     total_clients: 0,
@@ -134,6 +140,7 @@ export default function DashboardOverviewPage() {
   const aiModules = overview?.ai_modules ?? FALLBACK_AI_MODULES;
   const recentActivities = overview?.recent_activities ?? [];
   const upcomingDeadlines = overview?.upcoming_deadlines ?? [];
+  const fallbackName = String(user?.user_metadata?.full_name ?? "").trim();
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 animate-fade-up">
@@ -142,7 +149,7 @@ export default function DashboardOverviewPage() {
         <CardContent className="flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="default">Day 1 Workspace Foundation</Badge>
+              <Badge variant="default">Authenticated Workspace</Badge>
               {overview ? (
                 <Badge
                   variant={
@@ -157,11 +164,14 @@ export default function DashboardOverviewPage() {
               ) : null}
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-              {overview?.welcome_title ?? "Welcome to AI Remote Work Companion"}
+              {overview?.welcome_title ??
+                (fallbackName
+                  ? `Welcome back, ${fallbackName}`
+                  : "Welcome to AI Remote Work Companion")}
             </h2>
             <p className="max-w-2xl text-sm text-slate-600">
               {overview?.welcome_subtitle ??
-                "Your centralized workspace foundation is ready. Start organizing clients, meetings, tasks, and documents while AI modules are progressively connected."}
+                "Your authenticated workspace is protected with Supabase Auth and user-isolated PostgreSQL data."}
             </p>
           </div>
 
@@ -179,9 +189,9 @@ export default function DashboardOverviewPage() {
               Refresh API
             </Button>
             <Button asChild size="sm">
-              <Link href="/dashboard/clients">
+              <Link href="/dashboard/settings">
                 <Plus className="h-3.5 w-3.5" />
-                Explore Modules
+                Edit Profile
               </Link>
             </Button>
           </div>
@@ -194,11 +204,11 @@ export default function DashboardOverviewPage() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
               <p className="font-semibold">
-                FastAPI backend is not reachable right now
+                Backend sync notice
               </p>
               <p className="text-amber-800">
-                Showing initial empty-state layout ({apiError}). Start the
-                FastAPI server on port 8000 to verify live API communication.
+                Showing initial empty-state layout ({apiError}). Ensure FastAPI
+                and PostgreSQL are configured and running.
               </p>
             </div>
           </div>
@@ -255,11 +265,9 @@ export default function DashboardOverviewPage() {
         </div>
       </section>
 
-      {/* Main Two-Column Grid: Activities/Deadlines + Quick Actions/AI Shortcut */}
+      {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 8 Columns */}
         <div className="space-y-6 lg:col-span-8">
-          {/* Recent Activities */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
@@ -294,7 +302,6 @@ export default function DashboardOverviewPage() {
             </CardContent>
           </Card>
 
-          {/* Upcoming Deadlines */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
@@ -350,9 +357,7 @@ export default function DashboardOverviewPage() {
           </Card>
         </div>
 
-        {/* Right 4 Columns */}
         <div className="space-y-6 lg:col-span-4">
-          {/* Quick Actions */}
           <Card>
             <CardHeader>
               <CardTitle>Quick Actions</CardTitle>
@@ -387,7 +392,6 @@ export default function DashboardOverviewPage() {
             </CardContent>
           </Card>
 
-          {/* AI Assistant Shortcut */}
           <Card className="border-indigo-200/80 bg-gradient-to-b from-indigo-50/50 to-white">
             <CardHeader>
               <div className="flex items-center justify-between">
