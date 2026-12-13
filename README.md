@@ -162,11 +162,21 @@ npm run dev
 
 1. Create a project in [Supabase](https://supabase.com/).
 2. Copy your PostgreSQL connection string from **Project Settings → Database → Connection string** (URI format).
-3. Paste it into `backend/.env` as `DATABASE_URL`:
+3. Configure `backend/.env` with your PostgreSQL and Supabase Auth credentials:
    ```env
    DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your-anon-key>
+   SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
+   SUPABASE_JWT_SECRET=<your-jwt-secret>
    ```
-4. Apply the initial Alembic migration from `backend/`:
+4. Configure `frontend/.env.local` (public anon key only — never expose `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_JWT_SECRET` in frontend code):
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:8000
+   NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+   ```
+5. Apply the Alembic migrations (creating all 18 tables + Row Level Security policies) from `backend/`:
    ```bash
    alembic upgrade head
    ```
