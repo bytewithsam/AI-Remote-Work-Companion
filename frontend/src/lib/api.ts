@@ -1,10 +1,19 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
   AuthUserResponse,
+  ClientActivityItem,
+  ClientDetailResponse,
+  ClientListResponse,
+  ClientPayload,
+  ClientRecord,
   DashboardOverviewResponse,
   HealthResponse,
   ProfileUpdatePayload,
   ProfileWithSettingsResponse,
+  ProjectDetailResponse,
+  ProjectListResponse,
+  ProjectPayload,
+  ProjectRecord,
   UserSettings,
   UserSettingsUpdatePayload,
 } from "@/types/api";
@@ -80,6 +89,10 @@ async function requestJson<T>(
     throw new ApiClientError(errorMessage, response.status);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -153,5 +166,177 @@ export async function updateMySettings(
       requireAuth: true,
       accessToken,
     }
+  );
+}
+
+// --- Day 3: Clients API ---
+
+export interface ClientFilters {
+  search?: string;
+  status?: string;
+  country?: string;
+  industry?: string;
+}
+
+export async function fetchClients(
+  filters?: ClientFilters,
+  accessToken?: string
+): Promise<ClientListResponse> {
+  const params = new URLSearchParams();
+  if (filters?.search) params.set("search", filters.search);
+  if (filters?.status && filters.status !== "all") params.set("status", filters.status);
+  if (filters?.country && filters.country !== "all") params.set("country", filters.country);
+  if (filters?.industry && filters.industry !== "all") params.set("industry", filters.industry);
+
+  const qs = params.toString();
+  return requestJson<ClientListResponse>(
+    `/api/v1/clients${qs ? `?${qs}` : ""}`,
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function fetchClientDetail(
+  clientId: string,
+  accessToken?: string
+): Promise<ClientDetailResponse> {
+  return requestJson<ClientDetailResponse>(
+    `/api/v1/clients/${clientId}`,
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function createClient(
+  payload: ClientPayload,
+  accessToken?: string
+): Promise<ClientRecord> {
+  return requestJson<ClientRecord>(
+    "/api/v1/clients",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function updateClient(
+  clientId: string,
+  payload: ClientPayload,
+  accessToken?: string
+): Promise<ClientRecord> {
+  return requestJson<ClientRecord>(
+    `/api/v1/clients/${clientId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function addClientNote(
+  clientId: string,
+  note: string,
+  updateClientNotes = true,
+  accessToken?: string
+): Promise<ClientActivityItem> {
+  return requestJson<ClientActivityItem>(
+    `/api/v1/clients/${clientId}/notes`,
+    {
+      method: "POST",
+      body: JSON.stringify({ note, update_client_notes: updateClientNotes }),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function deleteClient(
+  clientId: string,
+  accessToken?: string
+): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/clients/${clientId}`,
+    { method: "DELETE" },
+    { requireAuth: true, accessToken }
+  );
+}
+
+// --- Day 3: Projects API ---
+
+export interface ProjectFilters {
+  search?: string;
+  status?: string;
+  priority?: string;
+  clientId?: string;
+}
+
+export async function fetchProjects(
+  filters?: ProjectFilters,
+  accessToken?: string
+): Promise<ProjectListResponse> {
+  const params = new URLSearchParams();
+  if (filters?.search) params.set("search", filters.search);
+  if (filters?.status && filters.status !== "all") params.set("status", filters.status);
+  if (filters?.priority && filters.priority !== "all") params.set("priority", filters.priority);
+  if (filters?.clientId && filters.clientId !== "all") params.set("client_id", filters.clientId);
+
+  const qs = params.toString();
+  return requestJson<ProjectListResponse>(
+    `/api/v1/projects${qs ? `?${qs}` : ""}`,
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function fetchProjectDetail(
+  projectId: string,
+  accessToken?: string
+): Promise<ProjectDetailResponse> {
+  return requestJson<ProjectDetailResponse>(
+    `/api/v1/projects/${projectId}`,
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function createProject(
+  payload: ProjectPayload,
+  accessToken?: string
+): Promise<ProjectRecord> {
+  return requestJson<ProjectRecord>(
+    "/api/v1/projects",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function updateProject(
+  projectId: string,
+  payload: ProjectPayload,
+  accessToken?: string
+): Promise<ProjectRecord> {
+  return requestJson<ProjectRecord>(
+    `/api/v1/projects/${projectId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function deleteProject(
+  projectId: string,
+  accessToken?: string
+): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/projects/${projectId}`,
+    { method: "DELETE" },
+    { requireAuth: true, accessToken }
   );
 }

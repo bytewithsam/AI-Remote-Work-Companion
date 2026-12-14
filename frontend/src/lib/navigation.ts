@@ -6,6 +6,7 @@ import {
   CheckSquare,
   FileSearch,
   FileText,
+  FolderKanban,
   Languages,
   LayoutDashboard,
   Settings,
@@ -33,6 +34,12 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     title: "Clients",
     href: "/dashboard/clients",
     icon: Users,
+    section: "workspace",
+  },
+  {
+    title: "Projects",
+    href: "/dashboard/projects",
+    icon: FolderKanban,
     section: "workspace",
   },
   {

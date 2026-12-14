@@ -19,6 +19,7 @@ export interface HealthResponse {
 export interface DashboardMetrics {
   total_clients: number;
   active_projects: number;
+  completed_projects: number;
   upcoming_meetings: number;
   pending_tasks: number;
   completed_tasks: number;
@@ -28,15 +29,20 @@ export interface ActivityItem {
   id: string;
   title: string;
   category: string;
+  client_id: string | null;
+  client_name: string | null;
+  description: string | null;
   timestamp: string;
 }
 
 export interface DeadlineItem {
   id: string;
   title: string;
+  item_type: "project" | "task";
   client_name: string;
   due_date: string;
-  priority: "low" | "medium" | "high";
+  priority: "low" | "medium" | "high" | "urgent";
+  route: string;
 }
 
 export interface AIModuleStatus {
@@ -123,4 +129,243 @@ export interface UserSettingsUpdatePayload {
   meeting_reminders?: boolean;
   scope_alerts?: boolean;
   default_ai_language?: string;
+}
+
+// --- Day 3: Clients & Projects ---
+
+export type ClientStatus = "active" | "onboarding" | "paused" | "archived";
+
+export interface ClientCommunicationPreferences {
+  preferred_channel: "email" | "phone" | "chat" | "video";
+  meeting_cadence: string;
+  working_hours: string;
+  language_notes: string;
+}
+
+export interface ClientRecord {
+  id: string;
+  user_id: string;
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  preferred_language: string;
+  timezone: string;
+  industry: string | null;
+  communication_preferences: ClientCommunicationPreferences;
+  status: ClientStatus;
+  notes: string | null;
+  project_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClientPayload {
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  preferred_language: string;
+  timezone: string;
+  industry: string | null;
+  communication_preferences: ClientCommunicationPreferences;
+  status: ClientStatus;
+  notes: string | null;
+}
+
+export interface ClientListResponse {
+  items: ClientRecord[];
+  total: number;
+}
+
+export interface ClientOverviewStats {
+  total_projects: number;
+  active_projects: number;
+  completed_projects: number;
+  meetings_count: number;
+  conversations_count: number;
+  tasks_count: number;
+  documents_count: number;
+}
+
+export interface ClientProjectSummary {
+  id: string;
+  title: string;
+  status: ProjectStatus;
+  priority: ProjectPriority;
+  progress: number;
+  start_date: string | null;
+  target_end_date: string | null;
+  updated_at: string;
+}
+
+export interface ClientMeetingSummary {
+  id: string;
+  title: string;
+  status: string;
+  scheduled_at: string | null;
+  duration_minutes: number;
+}
+
+export interface ClientConversationSummary {
+  id: string;
+  title: string;
+  channel: string;
+  updated_at: string;
+}
+
+export interface ClientTaskSummary {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  due_date: string | null;
+}
+
+export interface ClientDocumentSummary {
+  id: string;
+  title: string;
+  doc_type: string;
+  created_at: string;
+}
+
+export interface ClientActivityItem {
+  id: string;
+  client_id: string;
+  project_id: string | null;
+  action_type: string;
+  title: string;
+  description: string | null;
+  created_at: string;
+}
+
+export interface ClientDetailResponse {
+  client: ClientRecord;
+  overview: ClientOverviewStats;
+  projects: ClientProjectSummary[];
+  meetings: ClientMeetingSummary[];
+  conversations: ClientConversationSummary[];
+  tasks: ClientTaskSummary[];
+  documents: ClientDocumentSummary[];
+  activities: ClientActivityItem[];
+}
+
+export type ProjectStatus = "planning" | "active" | "on_hold" | "completed";
+export type ProjectPriority = "low" | "medium" | "high" | "urgent";
+
+export interface ProjectRecord {
+  id: string;
+  user_id: string;
+  client_id: string | null;
+  client_name: string | null;
+  title: string;
+  description: string | null;
+  status: ProjectStatus;
+  priority: ProjectPriority;
+  progress: number;
+  notes: string | null;
+  start_date: string | null;
+  target_end_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectPayload {
+  title: string;
+  client_id: string | null;
+  description: string | null;
+  status: ProjectStatus;
+  priority: ProjectPriority;
+  progress: number;
+  start_date: string | null;
+  target_end_date: string | null;
+  notes: string | null;
+}
+
+export interface ProjectListResponse {
+  items: ProjectRecord[];
+  total: number;
+}
+
+export interface ProjectClientSummary {
+  id: string;
+  name: string;
+  company: string | null;
+  email: string | null;
+  country: string | null;
+  preferred_language: string;
+  status: string;
+}
+
+export interface ProjectProgressSummary {
+  reported_progress: number;
+  total_tasks: number;
+  completed_tasks: number;
+  total_requirements: number;
+  approved_requirements: number;
+}
+
+export interface ProjectRequirementSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ProjectTaskSummary {
+  id: string;
+  title: string;
+  priority: string;
+  status: string;
+  due_date: string | null;
+}
+
+export interface ProjectMeetingSummary {
+  id: string;
+  title: string;
+  status: string;
+  scheduled_at: string | null;
+  duration_minutes: number;
+}
+
+export interface ProjectDocumentSummary {
+  id: string;
+  title: string;
+  doc_type: string;
+  created_at: string;
+}
+
+export interface ProjectScopeSummary {
+  id: string;
+  version: number;
+  title: string;
+  summary: string | null;
+  deliverables: unknown[];
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ProjectScopeChangeSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  impact_level: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ProjectDetailResponse {
+  project: ProjectRecord;
+  client: ProjectClientSummary | null;
+  progress_summary: ProjectProgressSummary;
+  requirements: ProjectRequirementSummary[];
+  tasks: ProjectTaskSummary[];
+  meetings: ProjectMeetingSummary[];
+  documents: ProjectDocumentSummary[];
+  scopes: ProjectScopeSummary[];
+  scope_changes: ProjectScopeChangeSummary[];
 }

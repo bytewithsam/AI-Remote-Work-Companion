@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  FolderCheck,
   FolderKanban,
   ListTodo,
   Plus,
@@ -19,6 +20,10 @@ import {
   Users,
 } from "lucide-react";
 
+import {
+  formatDateShort,
+  ProjectPriorityBadge,
+} from "@/components/crm/status-badges";
 import { useAuth } from "@/components/providers/auth-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
@@ -74,16 +79,16 @@ const FALLBACK_AI_MODULES: AIModuleStatus[] = [
 
 const QUICK_ACTIONS = [
   {
-    title: "Manage Profile",
-    description: "Complete your role, timezone & communication settings",
-    href: "/dashboard/settings",
+    title: "Manage Clients",
+    description: "Add international clients, notes, and contacts",
+    href: "/dashboard/clients",
     icon: Users,
   },
   {
-    title: "Schedule Meeting",
-    description: "Prepare cross-border call agenda",
-    href: "/dashboard/meetings",
-    icon: CalendarClock,
+    title: "Manage Projects",
+    description: "Create projects, deadlines, and client assignments",
+    href: "/dashboard/projects",
+    icon: FolderKanban,
   },
   {
     title: "Create Task",
@@ -133,6 +138,7 @@ export default function DashboardOverviewPage() {
   const metrics = overview?.metrics ?? {
     total_clients: 0,
     active_projects: 0,
+    completed_projects: 0,
     upcoming_meetings: 0,
     pending_tasks: 0,
     completed_tasks: 0,
@@ -171,7 +177,7 @@ export default function DashboardOverviewPage() {
             </h2>
             <p className="max-w-2xl text-sm text-slate-600">
               {overview?.welcome_subtitle ??
-                "Your authenticated workspace is protected with Supabase Auth and user-isolated PostgreSQL data."}
+                "Live overview calculated from your PostgreSQL clients, projects, meetings, and tasks."}
             </p>
           </div>
 
@@ -189,9 +195,9 @@ export default function DashboardOverviewPage() {
               Refresh API
             </Button>
             <Button asChild size="sm">
-              <Link href="/dashboard/settings">
+              <Link href="/dashboard/clients">
                 <Plus className="h-3.5 w-3.5" />
-                Edit Profile
+                Manage Clients
               </Link>
             </Button>
           </div>
@@ -203,9 +209,7 @@ export default function DashboardOverviewPage() {
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
-              <p className="font-semibold">
-                Backend sync notice
-              </p>
+              <p className="font-semibold">Backend sync notice</p>
               <p className="text-amber-800">
                 Showing initial empty-state layout ({apiError}). Ensure FastAPI
                 and PostgreSQL are configured and running.
@@ -224,43 +228,50 @@ export default function DashboardOverviewPage() {
         </div>
       )}
 
-      {/* 5 Core Overview Metrics */}
+      {/* Live PostgreSQL Workspace Metrics */}
       <section aria-label="Workspace metrics">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <StatCard
             title="Total Clients"
             value={metrics.total_clients}
-            helperText="No clients added yet"
+            helperText="Saved in PostgreSQL"
             icon={Users}
             accentClassName="bg-indigo-50 text-indigo-600"
           />
           <StatCard
             title="Active Projects"
             value={metrics.active_projects}
-            helperText="Projects appear after onboarding"
+            helperText="Currently in delivery"
             icon={FolderKanban}
             accentClassName="bg-violet-50 text-violet-600"
           />
           <StatCard
+            title="Completed Projects"
+            value={metrics.completed_projects}
+            helperText="Delivered milestones"
+            icon={FolderCheck}
+            accentClassName="bg-emerald-50 text-emerald-600"
+          />
+          <StatCard
             title="Upcoming Meetings"
             value={metrics.upcoming_meetings}
-            helperText="No calls scheduled"
+            helperText="Scheduled client calls"
             icon={CalendarClock}
             accentClassName="bg-sky-50 text-sky-600"
           />
           <StatCard
             title="Pending Tasks"
             value={metrics.pending_tasks}
-            helperText="Zero open deliverables"
+            helperText="Open deliverables"
             icon={Clock}
             accentClassName="bg-amber-50 text-amber-600"
           />
           <StatCard
             title="Completed Tasks"
             value={metrics.completed_tasks}
-            helperText="Completed work tracks here"
+            helperText="Finished deliverables"
             icon={CheckCircle2}
-            accentClassName="bg-emerald-50 text-emerald-600"
+            accentClassName="bg-teal-50 text-teal-600"
           />
         </div>
       </section>
@@ -268,33 +279,62 @@ export default function DashboardOverviewPage() {
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
+          {/* Recent Client Activity */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle>Recent Activities</CardTitle>
+                <CardTitle>Recent Client Activity</CardTitle>
                 <CardDescription>
-                  Client updates, meeting logs, and project milestones appear
-                  here.
+                  Chronological updates across clients, notes, and project
+                  assignments.
                 </CardDescription>
               </div>
-              <Badge variant="neutral">Live Feed Empty</Badge>
+              <Badge variant="neutral">{recentActivities.length}</Badge>
             </CardHeader>
             <CardContent>
               {recentActivities.length === 0 ? (
                 <EmptyState
                   icon={Activity}
-                  title="No workspace activity yet"
-                  description="Once you begin adding clients, scheduling calls, and updating tasks, chronological workspace events will be recorded here."
-                  actionLabel="Open Clients"
+                  title="No client activity yet"
+                  description="Add a client, log a note, or assign a project to see real-time activity recorded from PostgreSQL."
+                  actionLabel="Add Client"
                   actionHref="/dashboard/clients"
-                  secondaryLabel="View Notifications"
-                  secondaryHref="/dashboard/notifications"
+                  secondaryLabel="View Projects"
+                  secondaryHref="/dashboard/projects"
                 />
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {recentActivities.map((item) => (
-                    <li key={item.id} className="py-3 text-sm">
-                      {item.title}
+                    <li
+                      key={item.id}
+                      className="flex items-start justify-between gap-4 py-3 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="default" className="text-[10px]">
+                            {item.category.replace(/_/g, " ")}
+                          </Badge>
+                          {item.client_id && item.client_name && (
+                            <Link
+                              href={`/dashboard/clients/${item.client_id}`}
+                              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                            >
+                              {item.client_name}
+                            </Link>
+                          )}
+                        </div>
+                        <p className="mt-1 font-medium text-slate-900">
+                          {item.title}
+                        </p>
+                        {item.description && (
+                          <p className="mt-0.5 truncate text-xs text-slate-500">
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-xs text-slate-400">
+                        {formatDateShort(item.timestamp)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -302,18 +342,18 @@ export default function DashboardOverviewPage() {
             </CardContent>
           </Card>
 
+          {/* Upcoming Deadlines */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
                 <CardTitle>Upcoming Deadlines</CardTitle>
                 <CardDescription>
-                  Keep international client deliverables and review dates on
-                  schedule.
+                  Upcoming project deadlines and task due dates from PostgreSQL.
                 </CardDescription>
               </div>
               <Button asChild variant="ghost" size="sm">
-                <Link href="/dashboard/tasks">
-                  View Tasks
+                <Link href="/dashboard/projects">
+                  View Projects
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -323,29 +363,46 @@ export default function DashboardOverviewPage() {
                 <EmptyState
                   icon={ListTodo}
                   title="No upcoming deadlines"
-                  description="Your schedule is clear. Task due dates and contract milestones will appear in this table once task tracking is populated."
-                  actionLabel="Go to Tasks"
-                  actionHref="/dashboard/tasks"
+                  description="Set a deadline on a project or task to track upcoming milestones here."
+                  actionLabel="Open Projects"
+                  actionHref="/dashboard/projects"
                 />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs uppercase text-slate-400">
-                        <th className="py-2">Deliverable</th>
-                        <th className="py-2">Client</th>
+                        <th className="py-2 pr-3">Deliverable</th>
+                        <th className="py-2 pr-3">Type</th>
+                        <th className="py-2 pr-3">Client</th>
+                        <th className="py-2 pr-3">Priority</th>
                         <th className="py-2">Due Date</th>
                       </tr>
                     </thead>
                     <tbody>
                       {upcomingDeadlines.map((deadline) => (
-                        <tr key={deadline.id} className="border-b border-slate-100">
-                          <td className="py-2.5 font-medium">{deadline.title}</td>
-                          <td className="py-2.5 text-slate-600">
+                        <tr key={`${deadline.item_type}-${deadline.id}`} className="border-b border-slate-100">
+                          <td className="py-2.5 pr-3 font-medium">
+                            <Link
+                              href={deadline.route}
+                              className="text-slate-900 hover:text-indigo-600"
+                            >
+                              {deadline.title}
+                            </Link>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <Badge variant="neutral" className="capitalize">
+                              {deadline.item_type}
+                            </Badge>
+                          </td>
+                          <td className="py-2.5 pr-3 text-slate-600">
                             {deadline.client_name}
                           </td>
+                          <td className="py-2.5 pr-3">
+                            <ProjectPriorityBadge priority={deadline.priority} />
+                          </td>
                           <td className="py-2.5 text-slate-500">
-                            {deadline.due_date}
+                            {formatDateShort(deadline.due_date)}
                           </td>
                         </tr>
                       ))}
