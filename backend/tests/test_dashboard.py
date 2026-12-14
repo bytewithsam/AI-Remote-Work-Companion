@@ -1,12 +1,13 @@
-"""Tests for protected Day 2 dashboard overview API endpoint."""
+"""Tests for protected Day 3 dashboard overview API calculations."""
 
+from datetime import datetime, timedelta, timezone
 import uuid
 
 from fastapi.testclient import TestClient
 
 from app.database.session import get_db
 from app.main import create_application
-from tests.conftest import FakeSession, make_test_jwt
+from tests.conftest import FakeSession, TEST_JWT_SECRET, make_test_jwt
 
 
 def test_dashboard_overview_requires_authentication(client: TestClient) -> None:
@@ -15,34 +16,73 @@ def test_dashboard_overview_requires_authentication(client: TestClient) -> None:
     assert response.status_code == 401
 
 
-def test_dashboard_overview_returns_user_scoped_empty_states(
+def test_dashboard_overview_calculates_real_client_project_stats(
     fake_db: FakeSession, monkeypatch: object
 ) -> None:
-    """Authenticated dashboard overview returns personalized empty states."""
-    monkeypatch.setenv("SUPABASE_JWT_SECRET", "day2-test-supabase-jwt-secret-at-least-32-bytes")  # type: ignore[attr-defined]
+    """Dashboard overview calculates live metrics, deadlines, and client activities."""
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)  # type: ignore[attr-defined]
     app = create_application()
     app.dependency_overrides[get_db] = lambda: fake_db
 
-    token = make_test_jwt(uuid.uuid4(), "sam@agency.dev", full_name="Sam Patel")
+    user_id = uuid.uuid4()
+    token = make_test_jwt(user_id, "sam@agency.dev", full_name="Sam Patel")
+    headers = {"Authorization": f"Bearer {token}"}
+
     with TestClient(app) as test_client:
-        response = test_client.get(
-            "/api/v1/dashboard/overview",
-            headers={"Authorization": f"Bearer {token}"},
+        empty_res = test_client.get("/api/v1/dashboard/overview", headers=headers)
+        assert empty_res.status_code == 200
+        assert empty_res.json()["metrics"] == {
+            "total_clients": 0,
+            "active_projects": 0,
+            "completed_projects": 0,
+            "upcoming_meetings": 0,
+            "pending_tasks": 0,
+            "completed_tasks": 0,
+        }
+
+        # Create client + active & completed projects
+        client_res = test_client.post(
+            "/api/v1/clients",
+            headers=headers,
+            json={"name": "Acme Corp", "company": "Acme Ltd", "status": "active"},
+        )
+        assert client_res.status_code == 201
+        client_id = client_res.json()["id"]
+
+        deadline = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        test_client.post(
+            "/api/v1/projects",
+            headers=headers,
+            json={
+                "title": "Portal Redesign",
+                "client_id": client_id,
+                "status": "active",
+                "priority": "high",
+                "target_end_date": deadline,
+            },
+        )
+        test_client.post(
+            "/api/v1/projects",
+            headers=headers,
+            json={
+                "title": "Discovery Audit",
+                "client_id": client_id,
+                "status": "completed",
+                "priority": "medium",
+            },
         )
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["welcome_title"] == "Welcome back, Sam Patel"
-    assert payload["metrics"] == {
-        "total_clients": 0,
-        "active_projects": 0,
-        "upcoming_meetings": 0,
-        "pending_tasks": 0,
-        "completed_tasks": 0,
-    }
-    assert payload["recent_activities"] == []
-    assert payload["upcoming_deadlines"] == []
-    assert len(payload["ai_modules"]) == 5
+        live_res = test_client.get("/api/v1/dashboard/overview", headers=headers)
+        assert live_res.status_code == 200
+        payload = live_res.json()
+        assert payload["welcome_title"] == "Welcome back, Sam Patel"
+        assert payload["metrics"]["total_clients"] == 1
+        assert payload["metrics"]["active_projects"] == 1
+        assert payload["metrics"]["completed_projects"] == 1
+        assert len(payload["upcoming_deadlines"]) == 1
+        assert payload["upcoming_deadlines"][0]["title"] == "Portal Redesign"
+        assert payload["upcoming_deadlines"][0]["client_name"] == "Acme Corp"
+        assert len(payload["recent_activities"]) >= 3
 
 
 def test_unknown_route_uses_structured_error_format(client: TestClient) -> None:

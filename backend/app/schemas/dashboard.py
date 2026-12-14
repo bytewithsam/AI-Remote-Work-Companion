@@ -1,4 +1,4 @@
-"""Dashboard overview schemas with realistic empty-state support."""
+"""Dashboard overview schemas populated from PostgreSQL."""
 
 from datetime import datetime
 from typing import Literal
@@ -7,32 +7,38 @@ from pydantic import BaseModel, Field
 
 
 class DashboardMetrics(BaseModel):
-    """Top-level Day 1 dashboard counters."""
+    """User-scoped dashboard counters calculated from PostgreSQL."""
 
     total_clients: int = 0
     active_projects: int = 0
+    completed_projects: int = 0
     upcoming_meetings: int = 0
     pending_tasks: int = 0
     completed_tasks: int = 0
 
 
 class ActivityItem(BaseModel):
-    """Placeholder schema for future activity feed entries."""
+    """Recent client or project activity feed entry."""
 
     id: str
     title: str
     category: str
+    client_id: str | None = None
+    client_name: str | None = None
+    description: str | None = None
     timestamp: datetime
 
 
 class DeadlineItem(BaseModel):
-    """Placeholder schema for future task or milestone deadlines."""
+    """Upcoming project or task deadline entry."""
 
     id: str
     title: str
+    item_type: Literal["project", "task"] = "project"
     client_name: str
     due_date: datetime
-    priority: Literal["low", "medium", "high"]
+    priority: Literal["low", "medium", "high", "urgent"]
+    route: str = "/dashboard/projects"
 
 
 class AIModuleStatus(BaseModel):

@@ -6,6 +6,7 @@ from app.database.base import Base
 EXPECTED_TABLES = {
     "profiles",
     "clients",
+    "client_activities",
     "projects",
     "meetings",
     "meeting_participants",
@@ -25,11 +26,11 @@ EXPECTED_TABLES = {
 }
 
 
-def test_all_18_tables_registered_with_uuid_pk_and_timestamps() -> None:
-    """All 18 required tables must be registered with UUID PKs and timestamps."""
+def test_all_19_tables_registered_with_uuid_pk_and_timestamps() -> None:
+    """All 19 required tables must be registered with UUID PKs and timestamps."""
     registered = set(Base.metadata.tables.keys())
     assert EXPECTED_TABLES.issubset(registered)
-    assert len(EXPECTED_TABLES) == 18
+    assert len(EXPECTED_TABLES) == 19
 
     for table_name in EXPECTED_TABLES:
         table = Base.metadata.tables[table_name]

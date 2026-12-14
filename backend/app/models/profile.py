@@ -20,7 +20,7 @@ if TYPE_CHECKING:
         Requirement,
         ScopeChange,
     )
-    from app.models.crm import Client, Project
+    from app.models.crm import Client, ClientActivity, Project
     from app.models.interpreter import (
         InterpreterRoom,
         InterpreterSession,
@@ -82,6 +82,10 @@ class Profile(Base, TimestampMixin):
         cascade="all, delete-orphan",
     )
     clients: Mapped[list[Client]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+    client_activities: Mapped[list[ClientActivity]] = relationship(
         back_populates="owner",
         cascade="all, delete-orphan",
     )

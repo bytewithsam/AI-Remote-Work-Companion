@@ -8,7 +8,7 @@ from app.models.ai_workspace import (
     Requirement,
     ScopeChange,
 )
-from app.models.crm import Client, Project
+from app.models.crm import Client, ClientActivity, Project
 from app.models.interpreter import (
     InterpreterRoom,
     InterpreterSession,
@@ -20,6 +20,7 @@ from app.models.profile import Profile, UserSettings
 
 __all__ = [
     "Client",
+    "ClientActivity",
     "Conversation",
     "Document",
     "InterpreterRoom",
