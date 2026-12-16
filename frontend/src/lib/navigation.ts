@@ -47,7 +47,6 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     href: "/dashboard/ai-chat",
     icon: Bot,
     section: "ai",
-    badge: "Planned",
   },
   {
     title: "Meetings",

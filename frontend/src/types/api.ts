@@ -369,3 +369,111 @@ export interface ProjectDetailResponse {
   scopes: ProjectScopeSummary[];
   scope_changes: ProjectScopeChangeSummary[];
 }
+
+// --- Day 4: Central AI Chat Agent & Reply Generator ---
+
+export type ReplyTone =
+  | "Professional"
+  | "Friendly"
+  | "Formal"
+  | "Technical"
+  | "Negotiation"
+  | "Follow-up"
+  | "Short and direct";
+
+export interface AgentToolInfo {
+  key: string;
+  name: string;
+  description: string;
+  status: "active" | "planned";
+}
+
+export interface AIStatusResponse {
+  configured: boolean;
+  provider: string;
+  model: string;
+  tools: AgentToolInfo[];
+}
+
+export interface ContextUsedSummary {
+  user_name: string;
+  client_id: string | null;
+  client_name: string | null;
+  project_id: string | null;
+  project_title: string | null;
+  missing_information: string[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  user_id: string;
+  client_id: string | null;
+  client_name: string | null;
+  project_id: string | null;
+  project_title: string | null;
+  title: string;
+  channel: string;
+  message_count: number;
+  last_message_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationListResponse {
+  items: ConversationSummary[];
+  total: number;
+}
+
+export interface ChatMessageRecord {
+  id: string;
+  conversation_id: string;
+  user_id: string;
+  sender_role: "user" | "assistant" | "system" | string;
+  content: string;
+  model_name: string | null;
+  metadata_json: {
+    provider?: string;
+    model?: string;
+    regenerated?: boolean;
+    context_used?: ContextUsedSummary;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetailResponse {
+  conversation: ConversationSummary;
+  messages: ChatMessageRecord[];
+}
+
+export interface ChatExchangeResponse {
+  conversation: ConversationSummary;
+  user_message: ChatMessageRecord;
+  assistant_message: ChatMessageRecord;
+  context_used: ContextUsedSummary;
+  provider: string;
+  model: string;
+}
+
+export interface ReplyGeneratorPayload {
+  client_message: string;
+  conversation_context: string | null;
+  client_id: string | null;
+  client_name: string | null;
+  project_id: string | null;
+  project_context: string | null;
+  tone: ReplyTone;
+}
+
+export interface ReplyGeneratorResponse {
+  subject_suggestion: string | null;
+  reply_text: string;
+  tone: ReplyTone;
+  key_points: string[];
+  missing_information: string[];
+  context_used: ContextUsedSummary;
+  never_auto_sent: boolean;
+  provider: string;
+  model: string;
+  generated_at: string;
+}

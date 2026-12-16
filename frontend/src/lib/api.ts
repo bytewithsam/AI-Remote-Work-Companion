@@ -1,11 +1,16 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
+  AIStatusResponse,
   AuthUserResponse,
+  ChatExchangeResponse,
   ClientActivityItem,
   ClientDetailResponse,
   ClientListResponse,
   ClientPayload,
   ClientRecord,
+  ConversationDetailResponse,
+  ConversationListResponse,
+  ConversationSummary,
   DashboardOverviewResponse,
   HealthResponse,
   ProfileUpdatePayload,
@@ -14,6 +19,8 @@ import type {
   ProjectListResponse,
   ProjectPayload,
   ProjectRecord,
+  ReplyGeneratorPayload,
+  ReplyGeneratorResponse,
   UserSettings,
   UserSettingsUpdatePayload,
 } from "@/types/api";
@@ -337,6 +344,122 @@ export async function deleteProject(
   return requestJson<void>(
     `/api/v1/projects/${projectId}`,
     { method: "DELETE" },
+    { requireAuth: true, accessToken }
+  );
+}
+
+// --- Day 4: Central AI Chat Agent & Reply Generator ---
+
+export async function fetchAiStatus(
+  accessToken?: string
+): Promise<AIStatusResponse> {
+  return requestJson<AIStatusResponse>("/api/v1/ai/status", undefined, {
+    requireAuth: true,
+    accessToken,
+  });
+}
+
+export async function fetchConversations(
+  accessToken?: string
+): Promise<ConversationListResponse> {
+  return requestJson<ConversationListResponse>(
+    "/api/v1/ai/conversations",
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function createConversation(
+  payload: {
+    title?: string;
+    client_id?: string | null;
+    project_id?: string | null;
+  },
+  accessToken?: string
+): Promise<ConversationSummary> {
+  return requestJson<ConversationSummary>(
+    "/api/v1/ai/conversations",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function fetchConversationDetail(
+  conversationId: string,
+  accessToken?: string
+): Promise<ConversationDetailResponse> {
+  return requestJson<ConversationDetailResponse>(
+    `/api/v1/ai/conversations/${conversationId}`,
+    undefined,
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function sendChatMessage(
+  conversationId: string,
+  payload: {
+    content: string;
+    client_id?: string | null;
+    project_id?: string | null;
+  },
+  accessToken?: string
+): Promise<ChatExchangeResponse> {
+  return requestJson<ChatExchangeResponse>(
+    `/api/v1/ai/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function regenerateChatResponse(
+  conversationId: string,
+  accessToken?: string
+): Promise<ChatExchangeResponse> {
+  return requestJson<ChatExchangeResponse>(
+    `/api/v1/ai/conversations/${conversationId}/regenerate`,
+    { method: "POST" },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function clearConversationMessages(
+  conversationId: string,
+  accessToken?: string
+): Promise<ConversationSummary> {
+  return requestJson<ConversationSummary>(
+    `/api/v1/ai/conversations/${conversationId}/messages`,
+    { method: "DELETE" },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function deleteConversation(
+  conversationId: string,
+  accessToken?: string
+): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/ai/conversations/${conversationId}`,
+    { method: "DELETE" },
+    { requireAuth: true, accessToken }
+  );
+}
+
+export async function generateClientReply(
+  payload: ReplyGeneratorPayload,
+  accessToken?: string
+): Promise<ReplyGeneratorResponse> {
+  return requestJson<ReplyGeneratorResponse>(
+    "/api/v1/ai/reply",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
     { requireAuth: true, accessToken }
   );
 }
