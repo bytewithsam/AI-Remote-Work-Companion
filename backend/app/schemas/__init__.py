@@ -1,5 +1,19 @@
 """Pydantic response and request schemas."""
 
+from app.schemas.ai import (
+    AIStatusResponse,
+    AgentToolInfo,
+    ChatExchangeResponse,
+    ChatMessageResponse,
+    ChatSendMessageRequest,
+    ContextUsedSummary,
+    ConversationCreateRequest,
+    ConversationDetailResponse,
+    ConversationListResponse,
+    ConversationSummaryResponse,
+    ReplyGeneratorRequest,
+    ReplyGeneratorResponse,
+)
 from app.schemas.auth import AuthUserResponse
 from app.schemas.client import (
     ClientActivityResponse,
@@ -35,7 +49,12 @@ from app.schemas.project import (
 
 __all__ = [
     "AIModuleStatus",
+    "AIStatusResponse",
+    "AgentToolInfo",
     "AuthUserResponse",
+    "ChatExchangeResponse",
+    "ChatMessageResponse",
+    "ChatSendMessageRequest",
     "ClientActivityResponse",
     "ClientCommunicationPreferences",
     "ClientCreateRequest",
@@ -45,6 +64,11 @@ __all__ = [
     "ClientResponse",
     "ClientUpdateRequest",
     "CommunicationPreferences",
+    "ContextUsedSummary",
+    "ConversationCreateRequest",
+    "ConversationDetailResponse",
+    "ConversationListResponse",
+    "ConversationSummaryResponse",
     "DashboardMetrics",
     "DashboardOverviewResponse",
     "ErrorDetail",
@@ -58,6 +82,8 @@ __all__ = [
     "ProjectListResponse",
     "ProjectResponse",
     "ProjectUpdateRequest",
+    "ReplyGeneratorRequest",
+    "ReplyGeneratorResponse",
     "UserSettingsResponse",
     "UserSettingsUpdateRequest",
 ]

@@ -1,17 +1,17 @@
-"""AI module registry for Day 1 foundation."""
+"""AI module registry reporting active and planned AI capabilities."""
 
 from app.schemas.dashboard import AIModuleStatus
 
 
 def get_planned_ai_modules() -> list[AIModuleStatus]:
-    """Return metadata for AI modules without claiming live inference."""
+    """Return accurate status metadata for platform AI modules."""
     return [
         AIModuleStatus(
             key="ai_chat_agent",
             name="AI Chat Agent",
             route="/dashboard/ai-chat",
-            status="planned",
-            description="Context-aware assistant for client, project, and workflow questions.",
+            status="foundation",
+            description="Central context-aware assistant and reply generator connected to Client & Project data.",
         ),
         AIModuleStatus(
             key="live_ai_interpreter",

@@ -1,7 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
 
+    # AI / LLM Provider Settings (backend-only)
+    ai_provider: Literal["gemini", "openai", "anthropic"] = "gemini"
+    ai_timeout_seconds: int = 45
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-3-5-sonnet-latest"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: Any) -> list[str]:
@@ -44,6 +55,12 @@ class Settings(BaseSettings):
         if isinstance(value, list):
             return [str(origin).strip() for origin in value if str(origin).strip()]
         return ["http://localhost:3000"]
+
+    @field_validator("ai_provider", mode="before")
+    @classmethod
+    def normalize_ai_provider(cls, value: Any) -> str:
+        cleaned = str(value or "gemini").strip().lower()
+        return cleaned if cleaned in ("gemini", "openai", "anthropic") else "gemini"
 
     @property
     def is_database_configured(self) -> bool:
@@ -57,6 +74,24 @@ class Settings(BaseSettings):
             (self.supabase_url and self.supabase_url.strip())
             or (self.supabase_jwt_secret and self.supabase_jwt_secret.strip())
         )
+
+    @property
+    def active_ai_model(self) -> str:
+        """Return configured model name for the active AI provider."""
+        if self.ai_provider == "openai":
+            return self.openai_model.strip() or "gpt-4o-mini"
+        if self.ai_provider == "anthropic":
+            return self.anthropic_model.strip() or "claude-3-5-sonnet-latest"
+        return self.gemini_model.strip() or "gemini-2.5-flash"
+
+    @property
+    def is_ai_configured(self) -> bool:
+        """Return True when the active LLM provider has a non-empty API key."""
+        if self.ai_provider == "openai":
+            return bool(self.openai_api_key and self.openai_api_key.strip())
+        if self.ai_provider == "anthropic":
+            return bool(self.anthropic_api_key and self.anthropic_api_key.strip())
+        return bool(self.gemini_api_key and self.gemini_api_key.strip())
 
     @property
     def sqlalchemy_database_url(self) -> str:

@@ -14,7 +14,13 @@ from sqlalchemy.sql.elements import BinaryExpression, BooleanClauseList, ColumnE
 
 from app.core.config import get_settings
 from app.main import create_application
-from app.models.ai_workspace import Conversation, ProjectScope, Requirement, ScopeChange
+from app.models.ai_workspace import (
+    Conversation,
+    Message,
+    ProjectScope,
+    Requirement,
+    ScopeChange,
+)
 from app.models.crm import Client, ClientActivity, Project
 from app.models.meetings import Meeting
 from app.models.operations import Document, Task
@@ -187,6 +193,7 @@ class FakeSession:
             ClientActivity: [],
             Meeting: [],
             Conversation: [],
+            Message: [],
             Task: [],
             Document: [],
             Requirement: [],
@@ -222,6 +229,10 @@ class FakeSession:
             for project in self.store[Project]:
                 if project.client_id == instance.id:
                     project.client_id = None
+        if isinstance(instance, Conversation):
+            self.store[Message] = [
+                m for m in self.store[Message] if m.conversation_id != instance.id
+            ]
 
     def flush(self) -> None:
         return None
