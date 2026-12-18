@@ -162,13 +162,18 @@ npm run dev
 
 1. Create a project in [Supabase](https://supabase.com/).
 2. Copy your PostgreSQL connection string from **Project Settings → Database → Connection string** (URI format).
-3. Configure `backend/.env` with your PostgreSQL and Supabase Auth credentials:
+3. Configure `backend/.env` with your PostgreSQL, Supabase Auth, and AI provider credentials:
    ```env
    DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
    SUPABASE_URL=https://<project-ref>.supabase.co
    SUPABASE_ANON_KEY=<your-anon-key>
    SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
    SUPABASE_JWT_SECRET=<your-jwt-secret>
+
+   # AI Provider (gemini | openai | anthropic)
+   AI_PROVIDER=gemini
+   GEMINI_API_KEY=<your-gemini-api-key>
+   GEMINI_MODEL=gemini-2.5-flash
    ```
 4. Configure `frontend/.env.local` (public anon key only — never expose `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_JWT_SECRET` in frontend code):
    ```env
